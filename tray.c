@@ -72,10 +72,19 @@ static BOOL save_status(DWORD state, DWORD code)
 
 static DWORD run_sync(wchar_t *command)
 {
-    HANDLE lock = CreateFile(lock_path, GENERIC_WRITE, 0, NULL, OPEN_ALWAYS,
-                             FILE_ATTRIBUTE_NORMAL, NULL);
-    if (lock == INVALID_HANDLE_VALUE)
-        return GetLastError();
+    /* The tray briefly holds this lock when checking for interrupted runs. */
+    HANDLE lock;
+    for (unsigned retries = 0; ; ++retries) {
+        lock = CreateFile(lock_path, GENERIC_WRITE, 0, NULL, OPEN_ALWAYS,
+                          FILE_ATTRIBUTE_NORMAL, NULL);
+        if (lock != INVALID_HANDLE_VALUE)
+            break;
+
+        DWORD error = GetLastError();
+        if (error != ERROR_SHARING_VIOLATION || retries == 3)
+            return error;
+        Sleep(50);
+    }
 
     STARTUPINFO startup = {.cb = sizeof startup};
     PROCESS_INFORMATION process;
