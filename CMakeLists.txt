@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.20)
+project(rclone-tray LANGUAGES C RC)
+add_executable(rclone-tray WIN32 tray.c icons.rc)
+target_compile_features(rclone-tray PRIVATE c_std_11)
+target_compile_definitions(rclone-tray PRIVATE UNICODE _UNICODE)
+target_compile_options(rclone-tray PRIVATE $<$<COMPILE_LANGUAGE:C>:-Wall;-Wextra>)
+target_link_options(rclone-tray PRIVATE -municode)
+target_link_libraries(rclone-tray PRIVATE shell32)
+set_property(SOURCE icons.rc PROPERTY OBJECT_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/icons/idle.png;${CMAKE_CURRENT_SOURCE_DIR}/icons/sync.png;${CMAKE_CURRENT_SOURCE_DIR}/icons/sync-error.png")
